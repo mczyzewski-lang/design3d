@@ -121,7 +121,7 @@ export const useStore = create<Store>((set, get) => ({
   applyUserCollection: (key) => {
     const col = get().userCollections.find((x) => x.key === key);
     if (!col) return;
-    set((s) => ({ config: { ...s.config, collection: key, structure: col.structure, treads: col.treads, steel: col.steel, railing: { ...s.config.railing, ...col.railing }, lighting: col.lighting } }));
+    set((s) => ({ config: { ...s.config, collection: key, structure: { ...s.config.structure, ...col.structure }, treads: col.treads, steel: col.steel, railing: { ...s.config.railing, ...col.railing }, lighting: col.lighting } }));
   },
   deleteCollection: (key) => {
     const list = get().userCollections.filter((x) => x.key !== key);

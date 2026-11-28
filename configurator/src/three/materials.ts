@@ -29,6 +29,7 @@ export function createMaterials(): Materials {
   const led = new THREE.MeshStandardMaterial({ color: '#ffd2a1', emissive: new THREE.Color('#ffb46b'), emissiveIntensity: 2, toneMapped: false });
   const glass = new THREE.MeshPhysicalMaterial({ color: '#d9efe9', roughness: 0.04, metalness: 0, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.2 });
   const glassEdge = new THREE.MeshStandardMaterial({ color: '#4f9c84', roughness: 0.15, transparent: true, opacity: 0.85 });
+  const glassBase = new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.78, metalness: 0.15 });
   const perforated = new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.6, metalness: 0.3, alphaMap: perforatedAlpha(), alphaTest: 0.5, side: THREE.DoubleSide });
   perforated.alphaToCoverage = true;
   const mesh = new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.6, metalness: 0.3, alphaMap: meshAlpha(), alphaTest: 0.5, side: THREE.DoubleSide });
@@ -36,7 +37,7 @@ export function createMaterials(): Materials {
   const wallTex = wallTexture();
   const fl = floorTextures();
   return {
-    stair: { steel, railSteel, wood, concrete, riser, railWood, led, glass, glassEdge, perforated, mesh },
+    stair: { steel, railSteel, wood, concrete, riser, railWood, led, glass, glassEdge, glassBase, perforated, mesh },
     // lakier matowy: lekki połysk pod światło + wypukłość słojów i fug
     floor: new THREE.MeshStandardMaterial({ map: fl.map, bumpMap: fl.bump, bumpScale: 0.9, roughness: 0.5 }),
     upperFloor: new THREE.MeshStandardMaterial({ map: fl.map, bumpMap: fl.bump, bumpScale: 0.9, roughness: 0.5 }),
@@ -76,6 +77,13 @@ export function updateMaterials(M: Materials, c: Config): void {
     s[k].roughness = s.railSteel.roughness;
     s[k].metalness = s.railSteel.metalness;
   }
+  // listwa dolna szkła: jak stal balustrady albo biała
+  if (c.railing.glassBase === 'white') { s.glassBase.color.set('#f4f2ed'); s.glassBase.roughness = 0.6; s.glassBase.metalness = 0; }
+  else { s.glassBase.color.copy(s.railSteel.color); s.glassBase.roughness = s.railSteel.roughness; s.glassBase.metalness = s.railSteel.metalness; }
+  // beton surowy albo malowany na biało
+  const whiteConcrete = c.structure.concreteFinish === 'white';
+  s.concrete.color.set(whiteConcrete ? '#f4f2ed' : '#cfccc6');
+  s.concrete.roughness = whiteConcrete ? 0.82 : 0.95;
   const w = woodTextures(c.treads.wood);
   if (s.wood.map !== w.map) {
     s.wood.map = w.map;
@@ -103,4 +111,8 @@ export function updateMaterials(M: Materials, c: Config): void {
   s.led.emissive.set(LED_COLOR[L.ledTemp] ?? LED_COLOR[2700]);
   s.led.color.set(LED_COLOR[L.ledTemp] ?? LED_COLOR[2700]);
   s.led.emissiveIntensity = 0.5 + L.ledBrightness * (L.night ? 6 : 2.5);
+  // taśma pod noskiem oświetla podstopnicę: delikatna ciepła poświata także w dzień (bez dodatkowych świateł w scenie)
+  const wash = L.led && L.ledMode === 'nosing';
+  s.riser.emissive.set(wash ? (LED_COLOR[L.ledTemp] ?? LED_COLOR[2700]) : '#000000');
+  s.riser.emissiveIntensity = wash ? L.ledBrightness * (L.night ? 0.22 : 0.3) : 0;
 }

@@ -8,6 +8,13 @@ export interface QtyItem { group: string; name: string; qty: number; unit: strin
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
+/** Balustrada od razu w metrach bieżących i m² (długość po osi × wysokość) + pochwyty przyścienne. */
+export function railingTotals(c: Config, s: Solved): { length: number; area: number; wallLength: number } {
+  const len = (kind: 'balustrade' | 'wallHandrail') => s.rails.filter((p) => p.kind === kind).reduce((a, p) => a + pathLength(p.points), 0);
+  const length = len('balustrade');
+  return { length: r2(length), area: r2(length * c.railing.height), wallLength: r2(len('wallHandrail')) };
+}
+
 export function quantities(c: Config, s: Solved): QtyItem[] {
   const L = s.layout;
   const items: QtyItem[] = [];
@@ -59,6 +66,7 @@ export function quantities(c: Config, s: Solved): QtyItem[] {
       + (L.winder ? L.winder.treads.reduce((a, tr) => a + polyArea(tr.poly!) * (s.calc.rise + 0.15), 0) : 0)
       + landingArea * 0.18;
     items.push({ group: 'Beton', name: 'Płyta schodowa żelbetowa C25/30, gr. 15 cm (z stopniami)', qty: Math.round(vol * 100) / 100, unit: 'm³' });
+    if (c.structure.concreteFinish === 'white') items.push({ group: 'Beton', name: 'Wykończenie betonu na biało (szpachlowanie + malowanie boków i spodu)', qty: r2(L.flights.reduce((a, f) => { const sl = Math.hypot(f.length, f.topY - f.baseY); return a + sl * f.width + 2 * sl * 0.3; }, 0) + landingArea), unit: 'm²' });
     items.push({ group: 'Beton', name: 'Zbrojenie (szacunkowo 110 kg/m³)', qty: Math.round(vol * 110), unit: 'kg' });
     items.push({ group: 'Beton', name: 'Deskowanie (spód + boki + czoła stopni)', qty: r2(L.flights.reduce((a, f) => {
       const sl = Math.hypot(f.length, f.topY - f.baseY);
@@ -95,6 +103,7 @@ export function quantities(c: Config, s: Solved): QtyItem[] {
   const railLen = balust.reduce((a, p) => a + pathLength(p.points), 0);
   if (railLen > 0) {
     items.push({ group: 'Balustrada', name: `${spec.label} — długość`, qty: r2(railLen), unit: 'mb' });
+    items.push({ group: 'Balustrada', name: `${spec.label} — powierzchnia (wys. ${Math.round(rc.height * 100)} cm)`, qty: r2(railLen * rc.height), unit: 'm²' });
     if (rc.type !== 'glass') items.push({ group: 'Balustrada', name: `Pochwyt (${rc.handrailMaterial === 'wood' ? 'drewno' : 'stal'})`, qty: r2(railLen), unit: 'mb' });
     if (spec.hasSpacing && rc.type !== 'horizontalBars') items.push({ group: 'Balustrada', name: 'Elementy wypełnienia (pręty/płaskowniki)', qty: Math.ceil(railLen / rc.spacing), unit: 'szt.' });
     if (rc.type === 'horizontalBars') items.push({ group: 'Balustrada', name: 'Pręty poziome', qty: r2(railLen * Math.max(1, Math.floor((rc.height - 0.15) / rc.spacing))), unit: 'mb' });
@@ -103,7 +112,7 @@ export function quantities(c: Config, s: Solved): QtyItem[] {
     if (rc.type === 'glass') {
       const tint = GLASS_TINTS.find((g) => g.key === rc.glassTint)!.label.toLowerCase();
       items.push({ group: 'Balustrada', name: `Szkło VSG ${(rc.glassThickness * 1000).toFixed(1).replace('.', ',')} mm, ${tint}`, qty: r2(area), unit: 'm²' });
-      items.push({ group: 'Balustrada', name: `Mocowanie: ${GLASS_MOUNTS.find((g) => g.key === rc.glassMount)!.label.toLowerCase()}`, qty: r2(railLen), unit: 'mb' });
+      items.push({ group: 'Balustrada', name: `Mocowanie: ${GLASS_MOUNTS.find((g) => g.key === rc.glassMount)!.label.toLowerCase()}${rc.glassMount === 'channel' && rc.glassBase === 'white' ? ' — biała' : ''}`, qty: r2(railLen), unit: 'mb' });
       if (rc.glassTop !== 'none') items.push({ group: 'Balustrada', name: GLASS_TOPS.find((g) => g.key === rc.glassTop)!.label, qty: r2(railLen), unit: 'mb' });
     }
   }

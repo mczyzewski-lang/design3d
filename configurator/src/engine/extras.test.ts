@@ -1,11 +1,14 @@
 // Schody kręcone, stopnie zabiegowe, link udostępniania.
+import { applyCollection } from './presets';
+import { quantities, railingTotals } from './quantities';
+import { aiPrompt } from './aiPrompt';
+import { mergeWithDefaults } from './defaults';
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_CONFIG, cloneConfig } from './defaults';
 import { solve } from './solve';
 import { autofit } from './autofit';
 import { applyPatch } from './validate';
 import { configFromHash, decodeConfig, encodeConfig, shareUrl } from './share';
-import { quantities } from './quantities';
 import { dimensionSpecs } from './dimensions';
 import type { Config, Vec2 } from './types';
 
@@ -139,5 +142,44 @@ describe('szkło i link', () => {
     expect(configFromHash(shareUrl(c, 'https://design3d.pl/konfigurator/').split('/konfigurator/')[1])).toEqual(c);
     expect(encodeConfig(DEFAULT_CONFIG)).toBe('eyJ2IjoyfQ');
     expect(decodeConfig('!!!')).toBeNull();
+  });
+});
+
+describe('biały beton + szkło, zestawienie balustrady, prompt AI', () => {
+  const white = applyCollection(DEFAULT_CONFIG, 'whiteConcreteGlass');
+  test('gotowy styl ustawia biały beton, białą listwę szkła, podstopnice i LED pod noskami — bez zmiany wymiarów', () => {
+    expect(white.structure).toMatchObject({ type: 'concrete', concreteFinish: 'white', riserFinish: 'white' });
+    expect(white.railing).toMatchObject({ type: 'glass', glassMount: 'channel', glassBase: 'white', glassTop: 'woodCap' });
+    expect(white.treads.style).toBe('closedFront');
+    expect(white.lighting).toMatchObject({ led: true, ledMode: 'nosing' });
+    expect(white.stairs).toEqual(DEFAULT_CONFIG.stairs);
+    expect(white.room).toEqual(DEFAULT_CONFIG.room);
+    const s = solve(white);
+    expect(s.status).not.toBe('error');
+    expect(quantities(white, s).some((q) => /na biało/.test(q.name))).toBe(true);
+  });
+  test('balustrada: metry bieżące i m² = długość × wysokość', () => {
+    const s = solve(white);
+    const t = railingTotals(white, s);
+    expect(t.length).toBeGreaterThan(3);
+    expect(t.area).toBeCloseTo(t.length * white.railing.height, 1);
+    const q = quantities(white, s).filter((x) => x.group === 'Balustrada');
+    expect(q.find((x) => x.unit === 'mb')!.qty).toBe(t.length);
+    expect(q.find((x) => /powierzchnia/.test(x.name))!.qty).toBe(t.area);
+    // starsze konfiguracje bez nowych pól dostają wartości domyślne
+    const old = mergeWithDefaults({ structure: { type: 'concrete' }, railing: { type: 'glass' } });
+    expect(old.structure.concreteFinish).toBe('raw');
+    expect(old.railing.glassBase).toBe('steel');
+  });
+  test('prompt AI opisuje bieżącą konfigurację', () => {
+    const s = solve(white);
+    const p = aiPrompt(white, s);
+    expect(p).toContain(`liczba stopni: ${s.calc.risers}`);
+    expect(p).toMatch(/pomalowana na biało/);
+    expect(p).toMatch(/szkło hartowane/);
+    expect(p).toMatch(/w kolorze białym/);
+    expect(p).toMatch(/2700 K/);
+    expect(p).toMatch(/NIE DODAWAJ/);
+    expect(aiPrompt(DEFAULT_CONFIG, solve(DEFAULT_CONFIG))).toMatch(/belka centralna/);
   });
 });

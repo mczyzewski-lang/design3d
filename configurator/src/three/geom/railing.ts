@@ -151,7 +151,7 @@ export function buildRailingGeometry(c: Config, s: Solved): RailingGeometry {
           if (mount === 'channel') {
             // ciągły profil U (listwa dolna)
             const cy = opening ? 0.06 : -0.08;
-            P.add('railSteel', beam(V(A, cy), V(B, cy), 0.065, 0.12), undefined, 'glassChannel');
+            P.add('glassBase', beam(V(A, cy), V(B, cy), 0.065, 0.12), undefined, 'glassChannel');
             meta.panels++;
             meta.infill++;
             const e = 0.003;

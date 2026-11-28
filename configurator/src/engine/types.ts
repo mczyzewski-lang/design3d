@@ -78,6 +78,8 @@ export interface StructureConfig {
   landingSupport: LandingSupport;
   closedRisers: boolean;
   riserFinish: RiserFinish;
+  /** beton: surowy (szary) albo malowany / szpachlowany na biało */
+  concreteFinish: 'raw' | 'white';
 }
 
 /** open = ażurowe, closedFront = podstopnice, boxed = zabudowa boków i spodu, solid = pełna zabudowa do posadzki, blocks = stopnie klockowe */
@@ -110,6 +112,8 @@ export interface RailingConfig {
   glassMount: GlassMount;
   glassTint: GlassTint;
   glassTop: GlassTop;
+  /** kolor dolnej listwy szkła: jak stal balustrady albo biały (zlicowany z białą konstrukcją) */
+  glassBase: 'steel' | 'white';
   separateColor: boolean;
   color: string;
 }

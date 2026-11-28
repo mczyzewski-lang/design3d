@@ -41,7 +41,7 @@ export const DEFAULT_CONFIG: Config = {
     wallGapRight: 0.08,
     opening: { mode: 'auto', length: 3.0, width: 2.1 },
   },
-  structure: { type: 'centralBeam', landingSupport: 'none', closedRisers: false, riserFinish: 'wood' },
+  structure: { type: 'centralBeam', landingSupport: 'none', closedRisers: false, riserFinish: 'wood', concreteFinish: 'raw' },
   treads: { wood: 'oakNatural', edge: 'square', style: 'open' },
   steel: { preset: 'black', color: '#141414', finish: 'powder' },
   railing: {
@@ -59,6 +59,7 @@ export const DEFAULT_CONFIG: Config = {
     glassMount: 'point',
     glassTint: 'clear',
     glassTop: 'woodCap',
+    glassBase: 'steel',
     separateColor: false,
     color: '#141414',
   },

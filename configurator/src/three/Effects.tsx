@@ -40,9 +40,9 @@ export function Effects({ hq, night, glow }: { hq: boolean; night: boolean; glow
       composer.addPass(new RenderPass(scene, camera));
       const ao = new N8AOPostPass(scene, camera);
       const c = ao.configuration;
-      c.aoRadius = 0.6;          // metry: styk stopnia z belką, ściany z posadzką, tralki z pochwytem
+      c.aoRadius = 0.42;         // metry: styk stopnia z belką, ściany z posadzką, tralki z pochwytem
       c.distanceFalloff = 0.8;
-      c.intensity = 3.4;
+      c.intensity = 2.6;
       c.color = new THREE.Color('#1c130b'); // ciepły cień zamiast szarego „brudu”
       c.halfRes = false; // tryb połówkowy n8ao nie działa z three r187 (wielokrotne cele renderowania) — na telefonie niższa jakość próbkowania
       c.transparencyAware = false; // szkło nie zapisuje głębi — nie rzuca AO

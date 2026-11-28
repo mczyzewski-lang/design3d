@@ -14,6 +14,16 @@ export interface Collection {
 
 export const COLLECTIONS: Collection[] = [
   {
+    key: 'whiteConcreteGlass',
+    label: 'Biały beton, szkło i LED',
+    description: 'Biała płyta żelbetowa, dębowe nastopnice z noskami i taśmą LED, białe podstopnice, szkło w białej listwie z drewnianym pochwytem.',
+    structure: { type: 'concrete', concreteFinish: 'white', closedRisers: true, riserFinish: 'white' },
+    treads: { wood: 'oakNatural', edge: 'square', style: 'closedFront' },
+    steel: { preset: 'white', color: '#f1f0ea', finish: 'powder' },
+    railing: { type: 'glass', glassMount: 'channel', glassBase: 'white', glassTop: 'woodCap', glassTint: 'extraClear', separateColor: false },
+    lighting: { led: true, ledMode: 'nosing', ledTemp: 2700, ledBrightness: 0.8 },
+  },
+  {
     key: 'minimalBlackOak',
     label: 'Minimal Black Oak',
     description: 'Belka centralna, spocznik samonośny, dąb naturalny, czarny mat, cienkie pręty.',

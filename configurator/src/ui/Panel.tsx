@@ -3,7 +3,9 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { STEP_STYLES, stepStyleOf, ENTRY_LABEL, FINISHES, GLASS_MOUNTS, GLASS_TINTS, GLASS_TOPS, RISER_FINISHES, LANDING_SUPPORTS, RAILINGS, SHAPE_LABEL, STEEL_PRESETS, STRUCTURES, SUPPORT_TAG_LABEL, WALL_LABEL, WOODS, railingSpec, structureMaterial, structureSpec } from '../engine/catalog';
 import { cm } from '../engine/validate';
-import { quantities } from '../engine/quantities';
+import { quantities, railingTotals } from '../engine/quantities';
+import { COLLECTIONS } from '../engine/presets';
+import { AiSection } from './AiSection';
 import type { EntryDir, SideMode, WallKey } from '../engine/types';
 import { useConfig, useSolved, useStore } from '../store/store';
 import { woodSwatch } from '../three/woodCanvas';
@@ -35,6 +37,7 @@ export function Panel() {
     <aside className="flex flex-col bg-panel pb-32 scrollbar-thin md:h-full md:overflow-y-auto md:pb-0" data-testid="panel">
       <CommentsCard />
       <GroupLabel hint="Wyklikaj wygląd — bez wpisywania wymiarów">Wygląd schodów</GroupLabel>
+      <QuickStyle />
       {S(1, 'Typ schodów', <ShapeSection />, `${SHAPE_LABEL[c.stairs.shape].split(' (')[0]}${c.stairs.turnType === 'winders' && c.stairs.shape !== 'I' && c.stairs.shape !== 'S' ? ', zabiegowe' : ''}`, 'sec-shape')}
       {S(2, 'Konstrukcja', <StructureSection />, c.stairs.shape === 'S' ? 'kolumna centralna' : structureSpec(c.structure.type).label, 'sec-structure')}
       {S(3, 'Styl stopni', <StepStyleSection />, c.stairs.shape === 'S' ? 'ażurowe' : STEP_STYLES.find((x) => x.key === style)?.label, 'sec-steps')}
@@ -49,6 +52,7 @@ export function Panel() {
       {S(9, 'Wymiary schodów i stopni', <StairDimsSection />, undefined, 'sec-dims')}
       {S(10, 'Wymiary balustrady', <RailingDimsSection />, `${cm(c.railing.height)} cm`, 'sec-railing-dims')}
       {S(11, 'Podsumowanie', <SummarySection />, undefined, 'sec-summary')}
+      {S(12, 'Wizualizacja AI (ChatGPT)', <AiSection />, 'obrazy PNG + prompt', 'sec-ai')}
       <p className="px-4 py-4 text-[11px] leading-snug text-muted">Konfigurator design3d schody to narzędzie koncepcyjne. Wyniki nie są projektem konstrukcyjnym ani potwierdzeniem zgodności z przepisami.</p>
       <CtaBar variant="panel" />
     </aside>
@@ -56,6 +60,24 @@ export function Panel() {
 }
 
 // ---------------- WYGLĄD ----------------
+
+/** Gotowy styl jednym kliknięciem (zmienia tylko wygląd — wymiary zostają). */
+function QuickStyle() {
+  const c = useConfig();
+  const collection = useStore((s) => s.collection);
+  const style = COLLECTIONS.find((x) => x.key === 'whiteConcreteGlass')!;
+  if (c.stairs.shape === 'S') return null;
+  const active = c.structure.type === 'concrete' && c.structure.concreteFinish === 'white' && c.railing.type === 'glass' && c.railing.glassBase === 'white';
+  return (
+    <div className="px-4 pt-2">
+      <button type="button" data-testid="quick-style-white" title={style.description} onClick={() => collection(style.key)} aria-pressed={active}
+        className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-[12px] ${active ? 'border-oak bg-oak-soft/60' : 'border-line bg-white hover:border-ink/25'}`}>
+        <span className="h-8 w-8 shrink-0 rounded-lg border border-line bg-[#f4f2ed] shadow-[inset_0_-6px_0_#c89f6d,inset_0_-8px_0_#ffd9a8]" aria-hidden="true" />
+        <span className="min-w-0"><span className="block font-semibold">Gotowy styl: {style.label.toLowerCase()}</span><span className="block truncate text-[11px] text-muted">dębowe nastopnice z noskami LED, białe podstopnice, szkło w białej listwie</span></span>
+      </button>
+    </div>
+  );
+}
 
 function ShapeSection() {
   const c = useConfig();
@@ -104,6 +126,11 @@ function StructureSection() {
         ))}
       </Choices>
       <p className="mt-2 text-[11.5px] text-muted">{spec.description}</p>
+      {st.type === 'concrete' && (
+        <Field label="Wykończenie betonu">
+          <Segmented value={st.concreteFinish} onChange={(v) => setStructure({ concreteFinish: v })} options={[{ value: 'raw', label: 'Surowy (szary)' }, { value: 'white', label: 'Biały (malowany)' }]} />
+        </Field>
+      )}
       {(c.stairs.shape === 'L' || c.stairs.shape === 'U') && c.stairs.turnType === 'landing' && (
         <Field label="Podparcie spocznika">
           <div className="grid grid-cols-2 gap-1">
@@ -225,6 +252,10 @@ function RailingLookSection() {
               ))}
             </div>
           </Field>
+          <Field label="Wykończenie szkła od dołu (listwa)">
+            <Segmented value={r.glassMount === 'channel' ? r.glassBase : 'none'} onChange={(v) => setRailing(v === 'none' ? { glassMount: 'point' } : { glassMount: 'channel', glassBase: v })} size="sm"
+              options={[{ value: 'none', label: 'Bez listwy' }, { value: 'steel', label: 'W kolorze stali' }, { value: 'white', label: 'Biała' }]} />
+          </Field>
         </>
       ) : (
         <>
@@ -241,6 +272,24 @@ function RailingLookSection() {
           </Field>
         </>
       )}
+      <RailingTotals />
+    </div>
+  );
+}
+
+/** Balustrada od razu w metrach bieżących i m² — bez szukania w zestawieniu. */
+function RailingTotals() {
+  const c = useConfig();
+  const s = useSolved();
+  const t = railingTotals(c, s);
+  const f = (n: number) => n.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (!t.length && !t.wallLength) return null;
+  return (
+    <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-xl border border-line bg-white px-3 py-2 text-[12px]" data-testid="railing-totals">
+      <span className="text-muted">Balustrada:</span>
+      {t.length > 0 && <><b className="tabular-nums">{f(t.length)} mb</b><b className="tabular-nums">{f(t.area)} m²</b></>}
+      {t.wallLength > 0 && <span className="tabular-nums text-ink/80">pochwyt przyścienny {f(t.wallLength)} mb</span>}
+      {t.length > 0 && <span className="w-full text-[11px] text-muted">Długość po osi balustrady (biegi, spocznik, otwór w stropie) × wysokość {Math.round(c.railing.height * 100)} cm.</span>}
     </div>
   );
 }
